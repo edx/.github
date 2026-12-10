@@ -16,22 +16,27 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Check out the repo
-        uses: actions/checkout@v2
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           # Fetch 100 commits.  Should be enough?
           fetch-depth: 100
 
-      - name: Check for a local configuration file
-        id: check
+      - name: Find or download the configuration file
+        id: config
         run: |
-          if [[ ! -f commitlint.config.js ]]; then
-            echo "need=yes" >> $GITHUB_OUTPUT
-          fi
-
-      - name: Download configuration if needed
-        if: steps.check.outputs.need == 'yes'
-        run: |
-          wget --no-verbose -O commitlint.config.js https://raw.githubusercontent.com/openedx/edx-lint/HEAD/edx_lint/files/commitlint.config.js
+          for f in commitlint.config.mjs commitlint.config.js commitlint.config.cjs; do
+            if [[ -f "$f" ]]; then
+              echo "Using the local config $f"
+              echo "file=./$f" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+          done
+          # The edx-lint config is an ES module, so it must load as .mjs.
+          echo "Downloading the default commitlint config from edx_lint"
+          wget --no-verbose -O commitlint.config.mjs https://raw.githubusercontent.com/openedx/edx-lint/HEAD/edx_lint/files/commitlint.config.js
+          echo "file=./commitlint.config.mjs" >> "$GITHUB_OUTPUT"
 
       - name: Run commitlint
-        uses: wagoid/commitlint-github-action@v4
+        uses: wagoid/commitlint-github-action@b948419dd99f3fd78a6548d48f94e3df7f6bf3ed # v6.2.1
+        with:
+          configFile: ${{ steps.config.outputs.file }}
