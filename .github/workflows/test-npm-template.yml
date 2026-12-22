@@ -22,8 +22,9 @@ jobs:
       - name: Lint the template with actionlint
         run: |
           mkdir -p /tmp/t/.github/workflows
+          git init -q /tmp/t # actionlint looks for a git repository
           sed 's/\$default-branch/master/' workflow-templates/npm-publish.yml > /tmp/t/.github/workflows/npm-publish.yml
-          docker run --rm -v /tmp/t:/repo -w /repo rhysd/actionlint:latest -color
+          docker run --rm -v /tmp/t:/repo -w /repo rhysd/actionlint:latest -color .github/workflows/npm-publish.yml
 
       - uses: actions/setup-node@v4
         with:
