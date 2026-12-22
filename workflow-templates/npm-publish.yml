@@ -1,21 +1,47 @@
+# Publish to npm with semantic-release, authenticating through npm trusted publishing (OIDC).
+# No npm token is used.
+#
+# Before the first release:
+# 1. On npmjs.com, open the package's Settings > Trusted publishing and add a GitHub Actions publisher:
+#    organization "edx", this repository, and this workflow's file name (npm-publish.yml unless you
+#    renamed it; the file name only, no path).
+#    Every package this workflow publishes needs its own entry.
+# 2. package.json "repository.url" must point at this repository, e.g.
+#    "git+https://github.com/edx/<repo>.git".
+# 3. Keep semantic-release on @25: @26 needs Node 26.13 or later.
+#
+# Provenance is generated automatically for public repositories. Private repositories publish without it.
+
 name: Release CI
 on:
   push:
     branches:
-      - master
+      # If copying this template manually, replace this with your default branch name, such as master
+      - $default-branch
+
+permissions:
+  contents: read
+
 jobs:
   release:
     name: Release
     runs-on: ubuntu-latest
+    permissions:
+      contents: write # to publish a GitHub release and push the tag
+      issues: write # to comment on released issues
+      pull-requests: write # to comment on released pull requests
+      id-token: write # for npm trusted publishing (OIDC) and provenance
     steps:
       - name: Checkout
-        uses: actions/checkout@v2
+        uses: actions/checkout@v4
         with:
           fetch-depth: 0
       - name: Setup Node.js
-        uses: actions/setup-node@v1
+        uses: actions/setup-node@v4
         with:
-          node-version: 12
+          # Trusted publishing needs Node 22.14+ and npm 11.5.1+. Node 24 ships npm 11.
+          # If the repository builds on an older Node, keep this version for the release step only.
+          node-version: 24
       - name: Install dependencies
         run: npm ci
       - name: Lint
@@ -27,5 +53,4 @@ jobs:
       - name: Release
         env:
           GITHUB_TOKEN: ${{ secrets.SEMANTIC_RELEASE_GITHUB_TOKEN }}
-          NPM_TOKEN: ${{ secrets.SEMANTIC_RELEASE_NPM_TOKEN }}
-        run: npx semantic-release
+        run: npx semantic-release@25
